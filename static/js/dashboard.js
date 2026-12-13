@@ -208,7 +208,7 @@ const _chartOptions = (c0) => ({
     }
   },
   interaction: { intersect: false, mode: "index" },
-  animation: { duration: 500, easing: "easeOutQuart" },
+  animation: false,   // motion.js plots the line
   elements: { point: { hoverRadius: 5, hoverBorderWidth: 2 } }
 });
 
@@ -1259,7 +1259,7 @@ function buildCompareChart(rowsA, rowsB, labelA, labelB) {
           callback: v => `${v >= 0 ? "+" : ""}${v.toFixed(1)}%` }}
       },
       interaction: { intersect: false, mode: "index" },
-      animation: { duration: 600 }
+      animation: false
     }
   });
 }
@@ -1301,7 +1301,7 @@ function drawBacktestChart(data) {
           callback: v => `$${v >= 1000 ? (v/1000).toFixed(1)+"k" : v.toFixed(0)}`
         }}
       },
-      animation: { duration: 600 }
+      animation: false
     }
   });
 }
@@ -1434,11 +1434,18 @@ function _timeAgo(val) {
 function animateNumber(id, target, formatter) {
   const el = document.getElementById(id);
   if (!el || isNaN(target)) return;
+  // count from the figure already shown, so a refresh does not restart at zero
+  const from = el._shown || 0;
+  el._shown = target;
+  if (from === target || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    el.textContent = formatter(target);
+    return;
+  }
   const dur = 800, t0 = performance.now();
   (function step(now) {
     const t    = Math.min((now - t0) / dur, 1);
     const ease = 1 - Math.pow(1 - t, 3);
-    el.textContent = formatter(target * ease);
+    el.textContent = formatter(from + (target - from) * ease);
     if (t < 1) requestAnimationFrame(step);
   })(performance.now());
 }

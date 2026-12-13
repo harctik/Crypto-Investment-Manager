@@ -1,0 +1,182 @@
+/* QuantRisk motion. The page behaves like an instrument: rules draw, figures
+   are set into place, bars measure out and price lines are plotted.
+
+   Everything sits inside "no-preference", so reduced motion gets a still page.
+   Entrances are CSS animations that end in the normal state, and only
+   motion.js ever hides something to reveal it later, so the pages read the
+   same without scripts. */
+
+/* Room for the accent rule on hover, the same with or without motion */
+.alert-item, .news-card { padding-inline: 10px; }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root { --m-ease: cubic-bezier(.2, .7, .2, 1); --m-step: 55ms; }
+
+  @keyframes m-set   { from { clip-path: inset(0 0 100% 0); transform: translateY(10px); } to { clip-path: inset(0); transform: none; } }
+  @keyframes m-wipe  { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+  @keyframes m-rule  { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes m-grow  { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes m-slide { from { transform: translateX(var(--m-from, -14px)); clip-path: inset(0 0 0 14px); } to { transform: none; clip-path: inset(0); } }
+  @keyframes m-pen   { 0% { transform: translateX(0); opacity: 1; } 92% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
+  @keyframes m-nudge { 25% { transform: translateX(-5px); } 60% { transform: translateX(3px); } }
+  @keyframes m-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+  /* ── Waiting for scroll (class added by motion.js) ─────── */
+  .m-wait, tr.m-wait > * { opacity: 0; }
+
+  /* ── Hover and focus ───────────────────────────────────── */
+  .primary-btn, .action-btn, .submit-btn, .ghost-btn, .secondary-btn, .hdr-btn, .back-btn {
+    transition: background-color var(--transition), border-color var(--transition), color var(--transition), transform 90ms ease;
+  }
+  :is(.primary-btn, .action-btn, .submit-btn, .ghost-btn, .secondary-btn, .hdr-btn, .back-btn):active:not(:disabled) { transform: translateY(1px); }
+
+  /* A rule is measured along the bottom of the quieter buttons */
+  :is(.ghost-btn, .secondary-btn, .hdr-btn, .back-btn):not(.icon-btn) {
+    background-image: linear-gradient(var(--cyan), var(--cyan));
+    background-repeat: no-repeat; background-position: left bottom; background-size: 0 2px;
+    transition: background-size .25s var(--m-ease), background-color var(--transition), border-color var(--transition), color var(--transition), transform 90ms ease;
+  }
+  :is(.ghost-btn, .secondary-btn, .hdr-btn, .back-btn):not(.icon-btn):is(:hover, :focus-visible) { background-size: 100% 2px; }
+
+  input, select { transition: border-color var(--transition), box-shadow .2s var(--m-ease); }
+  .icon-btn svg, .logout-btn svg, .sb-link svg, .refresh-ring:not(.spinning) svg { transition: transform .22s var(--m-ease); }
+  .icon-btn:is(:hover, :focus-visible) svg { transform: rotate(-18deg); }
+  .refresh-ring:not(.spinning):is(:hover, :focus-visible) svg { transform: rotate(60deg); }
+  .logout-btn:is(:hover, :focus-visible) svg { transform: translateX(2px); }
+  .sb-link:is(:hover, :focus-visible) svg { transform: translateX(2px); }
+  .sb-link { transition: background-color var(--transition), color var(--transition); }
+
+  /* Underlines draw from the left */
+  .sub-tab, .nav-links a, .footer-inner a { position: relative; }
+  .sub-tab::after, .nav-links a::after, .footer-inner a::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px;
+    background: var(--cyan); transform: scaleX(0); transform-origin: left; transition: transform .25s var(--m-ease);
+  }
+  .nav-links a::after, .footer-inner a::after { bottom: -4px; height: 1px; }
+  .sub-tab:is(:hover, :focus-visible)::after, .nav-links a:is(:hover, :focus-visible)::after,
+  .footer-inner a:is(:hover, :focus-visible)::after { transform: scaleX(1); }
+  .sub-tab.active::after { transform: scaleX(1); animation: m-rule .3s var(--m-ease); }
+  .sub-tab:focus-visible { outline-offset: -2px; }
+
+  /* Cards: a hairline is drawn along the lower edge */
+  .metric-card, .pred-card, .risk-card, .mix-card { position: relative; }
+  .metric-card::after, .pred-card::after, .risk-card::after, .mix-card::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+    background: var(--cyan); transform: scaleX(0); transform-origin: left; transition: transform .35s var(--m-ease);
+  }
+  :is(.metric-card, .pred-card, .risk-card, .mix-card):is(:hover, :focus-within)::after { transform: scaleX(1); }
+
+  .watchlist-row, .search-result-row, .alert-item, .news-card { transition: box-shadow .2s var(--m-ease), background-color var(--transition); }
+  :is(.watchlist-row, .search-result-row, .alert-item, .news-card):is(:hover, :focus-within) { box-shadow: inset 2px 0 0 var(--cyan); }
+  .news-card:is(:hover, :focus-within), .alert-item:is(:hover, :focus-within) { background: var(--bg1); }
+  .data-table td:first-child { transition: box-shadow .2s var(--m-ease); }
+  .data-table tbody tr:is(:hover, :focus-within) td:first-child { box-shadow: inset 2px 0 0 var(--cyan); }
+  .tip-box { transform: translateY(-4px); transition: opacity var(--transition), transform .2s var(--m-ease), visibility var(--transition); }
+  .tip:is(:hover, :focus-within) .tip-box { transform: none; }
+
+  /* ── Sign in ───────────────────────────────────────────── */
+  .ticker-inner .tick-item { animation: m-set .4s var(--m-ease) backwards; }
+  .tick-item:nth-child(2) { animation-delay: 60ms; }
+  .tick-item:nth-child(3) { animation-delay: 120ms; }
+  .tick-item:nth-child(4) { animation-delay: 180ms; }
+  .tick-item:nth-child(5) { animation-delay: 240ms; }
+  .tick-item:nth-child(6) { animation-delay: 300ms; }
+
+  .login-left .brand-logo { animation: m-wipe .45s var(--m-ease) backwards; }
+  .brand-headline { animation: m-set .6s var(--m-ease) .1s backwards; }
+  .brand-sub { animation: m-set .5s var(--m-ease) .22s backwards; }
+
+  /* The list is ruled like a ledger: line first, then the entry */
+  .brand-list, .brand-list li { position: relative; border-color: transparent; }
+  .brand-list::before, .brand-list li::after { content: ""; position: absolute; left: 0; right: 0; height: 1px; transform-origin: left; animation: m-rule .6s var(--m-ease) backwards; }
+  .brand-list::before { top: -1px; background: rgba(10,10,10,.4); animation-delay: .3s; }
+  .brand-list li::after { bottom: -1px; background: rgba(10,10,10,.2); }
+  .brand-list li > * { animation: m-wipe .45s var(--m-ease) backwards; }
+  .brand-list li:nth-child(1)::after, .brand-list li:nth-child(1) > * { animation-delay: .38s; }
+  .brand-list li:nth-child(2)::after, .brand-list li:nth-child(2) > * { animation-delay: .46s; }
+  .brand-list li:nth-child(3)::after, .brand-list li:nth-child(3) > * { animation-delay: .54s; }
+  .brand-list li:nth-child(4)::after, .brand-list li:nth-child(4) > * { animation-delay: .62s; }
+
+  #formLogin, #formRegister { animation: m-slide .35s var(--m-ease) backwards; }
+  #formRegister { --m-from: 14px; }
+  .error-box { animation: m-nudge .3s ease; }
+  .error-box.success { animation: m-wipe .4s var(--m-ease); }
+  .success-overlay.show .mark { animation: m-set .45s var(--m-ease) backwards; }
+  .success-overlay.show h3 { animation: m-wipe .45s var(--m-ease) .12s backwards; }
+
+  /* ── Landing: entrance ─────────────────────────────────── */
+  .land-nav::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+    background: var(--cyan); transform-origin: left; opacity: 0; animation: m-navrule 1.4s var(--m-ease);
+  }
+  @keyframes m-navrule { 0% { transform: scaleX(0); opacity: 1; } 65% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+  .hero h1 { animation: m-set .7s var(--m-ease) .05s backwards; }
+  .hero-row > p { animation: m-set .55s var(--m-ease) .2s backwards; }
+  .hero-actions { animation: m-set .55s var(--m-ease) .3s backwards; }
+
+  /* Signature: the dashboard capture is plotted left to right behind a pen */
+  .shot { position: relative; overflow: hidden; }
+  .shot img { animation: m-wipe 1.5s cubic-bezier(.45, .05, .35, 1) .35s backwards; }
+  .shot::after {
+    content: ""; position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 1440 / 900;
+    border-left: 2px solid var(--cyan); opacity: 0; pointer-events: none;
+    animation: m-pen 1.5s cubic-bezier(.45, .05, .35, 1) .35s;
+  }
+  .shot figcaption { animation: m-wipe .6s var(--m-ease) 1.6s backwards; }
+
+  /* ── Landing: scroll reveals ───────────────────────────── */
+  .landing-body :is(h2, .aside, pre, .footer-inner).m-in { animation: m-set .55s var(--m-ease) backwards; animation-delay: calc(var(--i, 0) * var(--m-step)); }
+  .landing-body pre.m-in { animation-name: m-wipe; animation-duration: .8s; }
+
+  .rows > div { position: relative; }
+  .rows > div::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px; background: var(--cyan); transform: scaleX(0); transform-origin: left; transition: transform .4s var(--m-ease); }
+  .rows > div:hover::before { transform: scaleX(1); }
+  .rows > div.m-in { animation: m-slide .55s var(--m-ease) backwards; animation-delay: calc(var(--i, 0) * var(--m-step)); }
+  .rows > div.m-in::before { animation: m-ledger 1s var(--m-ease) backwards; animation-delay: calc(var(--i, 0) * var(--m-step)); }
+  @keyframes m-ledger { 0% { transform: scaleX(0); } 70% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+
+  /* ── Dashboard: entrance ───────────────────────────────── */
+  .sidebar .sb-link { animation: m-slide .4s var(--m-ease) backwards; }
+  .sidebar .sb-link:nth-child(2) { animation-delay: 45ms; }
+  .sidebar .sb-link:nth-child(3) { animation-delay: 90ms; }
+  .sidebar .sb-link:nth-child(4) { animation-delay: 135ms; }
+  .sidebar .sb-link:nth-child(5) { animation-delay: 180ms; }
+  .dash-ticker .dt-coin { animation: m-set .4s var(--m-ease) backwards; }
+  .dt-coin:nth-child(2) { animation-delay: 35ms; }
+  .dt-coin:nth-child(3) { animation-delay: 70ms; }
+  .dt-coin:nth-child(4) { animation-delay: 105ms; }
+  .dt-coin:nth-child(5) { animation-delay: 140ms; }
+  .dt-coin:nth-child(6) { animation-delay: 175ms; }
+  .dt-coin:nth-child(n+7) { animation-delay: 210ms; }
+  .breadcrumb.m-set { animation: m-wipe .35s var(--m-ease); }
+
+  /* Replays whenever a section or sub-tab comes on screen, not on refresh */
+  .dash-section.active > [id^="subtab-"] > *, #sec-watchlist.active > * { animation: m-set .45s var(--m-ease) backwards; }
+  .dash-section.active > [id^="subtab-"] > :nth-child(2), #sec-watchlist.active > :nth-child(2) { animation-delay: 70ms; }
+  .dash-section.active > [id^="subtab-"] > :nth-child(3), #sec-watchlist.active > :nth-child(3) { animation-delay: 140ms; }
+  .dash-section.active > [id^="subtab-"] > :nth-child(n+4), #sec-watchlist.active > :nth-child(n+4) { animation-delay: 210ms; }
+
+  /* ── Dashboard: loaded content (classes from motion.js) ── */
+  .dash-body .m-in:not(tr) { animation: m-set .45s var(--m-ease) backwards; animation-delay: calc(var(--i, 0) * var(--m-step)); }
+  .dash-body :is(.alert-item, .news-card, .watchlist-row, .search-result-row, .alert-row, .rule-row, .stress-row).m-in { animation-name: m-slide; }
+  tr.m-in > * { animation: m-wipe .45s var(--m-ease) backwards; animation-delay: calc(var(--i, 0) * var(--m-step)); }
+
+  /* Bars measure out from zero */
+  .m-in :is(.risk-fill, .mix-fill), tr.m-in td div > div > div {
+    transform-origin: left; animation: m-rule .8s var(--m-ease) backwards; animation-delay: calc(var(--i, 0) * var(--m-step) + .2s);
+  }
+  .m-in .mix-alloc-row:nth-of-type(n) .mix-fill { animation-duration: .9s; }
+  .m-in.alert-item .alert-dot { animation: m-grow .35s var(--m-ease) .2s backwards; }
+
+  /* ── Changing figures ──────────────────────────────────── */
+  .mc-value.m-set { animation: m-set .45s var(--m-ease); }
+  .dt-coin, .tick-item { position: relative; }
+  .dt-coin.m-tick::after, .tick-item.m-tick::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+    background: var(--cyan); transform-origin: left; opacity: 0; animation: m-navrule .9s var(--m-ease);
+  }
+
+  /* Toasts slide in and show how long they have left */
+  .toast { position: relative; overflow: hidden; --m-from: 24px; animation: m-slide .28s var(--m-ease); }
+  .toast::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--border-3); transform-origin: left; animation: m-drain 4s linear forwards; }
+}
