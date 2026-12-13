@@ -157,7 +157,8 @@ PREDICTION = {
 }
 
 # ── Reports ───────────────────────────────────────────────────────────────────
-REPORT_DIR = Path("reports")
+# Vercel's filesystem is read-only apart from /tmp.
+REPORT_DIR = DATA_DIR / "reports" if _IS_VERCEL else Path("reports")
 REPORT_DIR.mkdir(exist_ok=True)
 
 REPORTS = {
