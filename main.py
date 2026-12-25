@@ -1,148 +1,84 @@
-import sys, time
-from config import WATCHLIST
+"""
+main.py: a command line risk report for the default watchlist.
+
+    python main.py                  print the table
+    python main.py --csv FILE       also write it to FILE
+    python main.py --email          email the coins that moved sharply today
+"""
+
+import argparse
+import csv
+import smtplib
+import sys
+from email.message import EmailMessage
+
+import requests
+
+import analytics
+import database
+from config import EMAIL, RISK
+
+COLUMNS = ("symbol", "volatility_pct", "max_drawdown_pct", "return_pct", "var_pct",
+           "sharpe", "beta", "tier")
 
 
-def _banner():
-    print("""
-+==============================================================+
-|          Python Crypto Investment Manager -- Auto Run          |
-+==============================================================+
-|  Milestone 1 -> Setup & Learn                                 |
-|  Milestone 2 -> Investment Mix Calculator                     |
-|  Milestone 3 -> Risk Checker & Predictor                      |
-|  Milestone 4 -> Spreading Rules                               |
-+==============================================================+
-""")
+def risk_table() -> tuple:
+    book = analytics.Book(0)  # no account: the default watchlist
+    rows = [s for s in (book.coin_stats(cid) for cid in book.coins) if s]
+    return book, sorted(rows, key=lambda r: -r["volatility_pct"])
 
 
-def run_milestone1():
-
-    import database
-    from config import WATCHLIST
-
-    database.init_db()
-
-    print("\n  Fetching live prices …")
-    coins = database.get_prices(WATCHLIST)
-    if coins:
-        database.save_prices_batch(coins)
-        print(f"  {len(coins)} prices stored")
-        for c in coins:
-            chg = c.get("price_change_percentage_24h", 0) or 0
-            print(f"     {c['symbol']:<8} ${c['current_price']:>14,.4f}  24h: {chg:+.2f}%")
-    else:
-        print("  Could not fetch prices — check internet connection")
-
-    print("\n  Fetching trending coins …")
-    trending = database.get_trending()
-    for i, t in enumerate(trending, 1):
-        print(f"  {i}. {t['symbol']:<10} {t['name']}")
-
-    print("\n complete")
-    return coins or []
-
-
-def run_milestone2():
-    import milestone2_mix_calculator as m2
-    from config import WATCHLIST, MIX
-
-    returns = m2.task_load_returns(WATCHLIST)
-    if len(returns) < 2:
-        print("   Not enough history for mix calculation — run again after more snapshots are collected")
+def send_email(lines: list):
+    subject, text = "QuantRisk alert", "\n".join(lines)
+    if not (EMAIL["enabled"] and EMAIL["sender"] and EMAIL["recipient"]):
+        sys.exit("Set EMAIL_ENABLED, EMAIL_SENDER and EMAIL_RECIPIENT to send email.")
+    if EMAIL["provider"] == "resend":
+        response = requests.post(
+            "https://api.resend.com/emails", timeout=10,
+            headers={"Authorization": f"Bearer {EMAIL['resend_api_key']}"},
+            json={"from": EMAIL["sender"], "to": [EMAIL["recipient"]],
+                  "subject": subject, "text": text})
+        response.raise_for_status()
         return
-
-    mixes = m2.task_run_mixes(returns)
-    if mixes:
-        m2.task_show_and_save(mixes)
-        print(f"\n complete — {MIX['iterations']} iterations done")
-    else:
-        print("  Mix calculation failed")
-
-
-def run_milestone3(coins):
-    import milestone3_risk_predictor as m3
-    from config import WATCHLIST
-
-    if coins:
-        import database
-        database.save_prices_batch(coins)
-
-    risk_results = m3.task_parallel_risk(WATCHLIST)
-    predictions  = m3.task_run_predictions(WATCHLIST)
-    alerts       = m3.task_check_alerts(coins)
-    m3.task_export_csv(coins, risk_results, predictions, alerts)
-    m3.task_send_email(alerts)
-
-    print(f"\n complete")
-    return risk_results, predictions, alerts
-
-
-def run_milestone4(coins):
-
-    import milestone4_spreading_rules as m4
-    from config import WATCHLIST
-
-    live = {c["id"]: c["current_price"] for c in coins} if coins else {}
-
-    m4._add_demo_positions(live)
-    m4.task_show_portfolio(live)
-    m4.task_enforce_rules(live)
-
-    n = len(WATCHLIST)
-    equal_target = {cid: round(100/n, 2) for cid in WATCHLIST}
-    m4.task_rebalance(live, equal_target)
-    m4.task_stress_test(live)
-
-    print(f"\n complete")
-
-
-def run_milestone5():
-    import milestone5_backtest as m5
-    from config import WATCHLIST, PREDICTION
-
-    short_w = PREDICTION["ma_short_window"]
-    long_w  = PREDICTION["ma_long_window"]
-
-    results = m5.task_run_backtest(WATCHLIST, short_w, long_w, capital=1000.0)
-    if results:
-        m5.task_summary(results, capital=1000.0)
-        print(f"\n complete")
-    else:
-        print("  ⚠  No backtest results — need more price history")
+    message = EmailMessage()
+    message["From"], message["To"], message["Subject"] = (
+        EMAIL["sender"], EMAIL["recipient"], subject)
+    message.set_content(text)
+    with smtplib.SMTP(EMAIL["smtp_host"], EMAIL["smtp_port"], timeout=15) as server:
+        server.starttls()
+        server.login(EMAIL["sender"], EMAIL["password"])
+        server.send_message(message)
 
 
 def main():
-    _banner()
+    parser = argparse.ArgumentParser(description="QuantRisk risk report")
+    parser.add_argument("--csv", metavar="FILE", help="write the table to FILE")
+    parser.add_argument("--email", action="store_true", help="email today's sharp moves")
+    args = parser.parse_args()
 
-    start = time.time()
-    print(f"  Started at {time.strftime('%Y-%m-%d %H:%M:%S')}")
-    print(f"  Watchlist: {', '.join(WATCHLIST)}\n")
+    database.init_db()
+    book, rows = risk_table()
+    print(book.source()["label"])
+    print("".join(f"{c.replace('_pct', ' %'):>18}" for c in COLUMNS))
+    for row in rows:
+        print("".join(f"{str(row[c]):>18}" for c in COLUMNS))
 
-    try:
-        coins = run_milestone1()
-        time.sleep(1)
+    if args.csv:
+        with open(args.csv, "w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=COLUMNS, extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(rows)
 
-        run_milestone2()
-        time.sleep(1)
-
-        run_milestone3(coins)
-        time.sleep(1)
-
-        run_milestone4(coins)
-        time.sleep(1)
-
-        run_milestone5()
-
-    except KeyboardInterrupt:
-        print("\n\n  Interrupted by user.")
-        sys.exit(0)
-    except Exception as e:
-        import traceback
-        print(f"\n  ✗  Error: {e}")
-        traceback.print_exc()
-        sys.exit(1)
-
-    elapsed = time.time() - start
+    if args.email:
+        limit = RISK["alert_threshold_pct"]
+        moves = [f"{q['symbol']}: {q['change_24h']:+.2f}% in 24 hours, ${q['price']:,.4f}"
+                 for q in book.quotes.values()
+                 if q["source"] == "live" and abs(q["change_24h"]) >= limit]
+        if not moves:
+            print(f"No coin moved {limit:g}% or more on live prices. Nothing sent.")
+        else:
+            send_email(moves)
+            print(f"Sent {len(moves)} line(s).")
 
 
 if __name__ == "__main__":
