@@ -22,8 +22,16 @@ env/
 # Environment variables
 .env
 
-# Database journals (keep .db for Vercel deployment)
+# Local databases are generated at start-up, never committed
+data/*.db
+data/*.db-shm
+data/*.db-wal
 data/*.db-journal
+*.sqlite3
+
+# Test caches
+.pytest_cache/
+.coverage
 
 # Reports / exports
 reports/*.csv
@@ -33,12 +41,5 @@ exports/
 .DS_Store
 Thumbs.db
 desktop.ini
-
-# Test / seed scripts
-_test_*.py
-_seed_*.py
-
-# Screenshots (generated)
-CryptoManager_Screenshots.html
 
 .vercel
