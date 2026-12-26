@@ -5,7 +5,7 @@ All in or all out, filled at the day's close, with no fees or slippage.
 """
 
 from risk_measures import (MACD, RSI, bollinger_bands, max_drawdown,
-                                       moving_average)
+                           moving_average)
 
 __all__ = ["MACD", "RSI", "bollinger_bands", "backtest_ma_crossover", "backtest_rsi",
            "backtest_bollinger", "backtest_ensemble", "backtest_buy_and_hold", "run"]

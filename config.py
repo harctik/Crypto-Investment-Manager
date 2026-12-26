@@ -167,10 +167,10 @@ SPREAD = {
     "monte_carlo_days":     30,
     # A move in Bitcoin, in percent. Each holding is scaled by its own beta.
     "stress_scenarios": {
-        "mild_dip":    -10.0,
+        "mild_dip": -10.0,
         "flash_crash": -20.0,
         "bear_market": -40.0,
-        "black_swan":  -60.0,
-        "bull_market":  30.0,
+        "black_swan": -60.0,
+        "bull_market": 30.0,
     },
 }
