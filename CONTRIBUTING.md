@@ -1,36 +1,26 @@
-# Contributing to Crypto Investment Manager
+# Contributing
 
-Thank you for your interest in contributing to Crypto Investment Manager!
+## Set up
 
-## Development Setup
+```bash
+python -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+pip install -r requirements-dev.txt
+MARKET_OFFLINE=1 python app.py  # Windows PowerShell: $env:MARKET_OFFLINE=1; python app.py
+```
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/harctik/Crypto-Investment-Manager.git
-   cd Crypto-Investment-Manager
-   ```
+Tests run without a network connection and with a throwaway database:
 
-2. **Create and activate a virtual environment**
-   ```bash
-   python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
+```bash
+flake8 .
+pytest
+```
 
-3. **Install dependencies**
-   ```bash
-   pip install -r requirements.txt
-   pip install pytest pytest-cov flake8
-   ```
+## Guidelines
 
-4. **Run the test suite**
-   ```bash
-   pytest tests/ -v
-   ```
-
-## Pull Request Guidelines
-
-- Ensure all existing and new unit tests pass before submitting.
-- Follow PEP 8 style guidelines.
-- Add descriptive commit messages adhering to Conventional Commits (e.g. `feat:`, `fix:`, `docs:`).
-- Document new quantitative models or API integrations in the README.
-
+- Keep a change focused, and add a test for any bug it fixes.
+- Every JSON route returns `{"error": "..."}` with a 4xx status for bad input. Validation belongs in `app.py`, not in the browser.
+- Scripts and styles must work under the content security policy in `security.py`: no inline scripts, no inline `style` attributes, no outside hosts.
+- Do not store or show a price that did not come from CoinGecko or the saved prices.
+- Respect `prefers-reduced-motion`. Anything that moves needs a still equivalent.
+- Dependencies are pinned in `requirements.txt`. Say why in the pull request when you change one.
