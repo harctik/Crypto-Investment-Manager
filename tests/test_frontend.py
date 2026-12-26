@@ -67,6 +67,11 @@ def test_landing_page_shows_the_example_drawdown_as_text():
     html = browser().get("/").get_data(as_text=True)
     assert "below its high at the worst point" in html
     assert 'id="waterline-data"' in html
+    # dates read as "6 Dec 2026", not as ISO strings
+    import re
+    caption = html.split("below its high at the worst point", 1)[1][:200]
+    assert re.search(r"\d{1,2} [A-Z][a-z]{2} \d{4}", caption)
+    assert not re.search(r"\d{4}-\d{2}-\d{2}</time>", caption)
 
 
 def test_error_page_keeps_the_site_shell():

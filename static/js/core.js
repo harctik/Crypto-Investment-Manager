@@ -51,7 +51,7 @@
     return value.toLocaleString("en-US", { maximumFractionDigits: Math.abs(value) < 1 ? 8 : 6 });
   }
   const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-  const monthFmt = new Intl.DateTimeFormat("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" });
+  const monthFmt = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
   function parseDay(text) {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(text || "");
     return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;

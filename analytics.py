@@ -4,6 +4,7 @@ screen shows. Every number in the web app is computed here, from one set of
 quotes, so the screens agree with each other.
 """
 
+import datetime as dt
 import math
 
 import numpy as np
@@ -435,6 +436,11 @@ def backtest(user_id: int, coin_id: str, strategy: str, short_w: int, long_w: in
     }
 
 
+def _day_label(iso: str) -> str:
+    d = dt.date.fromisoformat(iso)
+    return f"{d.day} {d:%b %Y}"
+
+
 def example_drawdown() -> dict:
     """The landing page chart: how far the example portfolio has been below its
     highest point, day by day, from stored closes. Needs no network."""
@@ -447,6 +453,8 @@ def example_drawdown() -> dict:
     trough = int(np.argmin(drawdown))
     return {
         "from": dates[0], "to": dates[-1],
+        "from_label": _day_label(dates[0]), "to_label": _day_label(dates[-1]),
+        "deepest_label": _day_label(dates[trough]),
         "drawdown": [num(d, 2) for d in drawdown],
         "deepest_pct": num(-drawdown[trough], 1), "deepest_date": dates[trough],
         "deepest_index": trough, "now_pct": num(-drawdown[-1], 1),
