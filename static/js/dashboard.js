@@ -329,7 +329,7 @@
     const head = el("tr", {}, ["Coin", "Share", "Yearly swing", "Deepest fall", "Past year", "Risk level"].map((t, i) => el("th", { scope: "col", class: i > 0 && i < 5 ? "num" : "", text: t })));
     return el("section", { class: "block reveal", "aria-labelledby": "rank-h" },
       el("h2", { id: "rank-h", text: "Which coins carry the risk" }),
-      el("p", { text: "Ranked from the riskiest down. Risk level compares each coin with the rest of this list. Select a coin to see its chart." }),
+      el("p", { text: "Ranked from the riskiest down. Risk level is lower below a 3% typical daily move and high above 5%. Select a coin to see its chart." }),
       el("table", { class: "table" }, el("caption", { class: "sr-only", text: "Coins ranked by risk" }), el("thead", {}, head), tbody));
   }
 
@@ -610,6 +610,7 @@
   }
 
   async function runBacktest() {
+    if (app.coinsReady) await app.coinsReady;
     const f = $("#backtest-form");
     const err = $(".form-error", f);
     err.hidden = true;
@@ -983,7 +984,7 @@
   function boot() {
     wireForms();
     wireChrome();
-    loadCoins();
+    app.coinsReady = loadCoins();
     window.addEventListener("hashchange", route);
     route();
   }

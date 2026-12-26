@@ -137,7 +137,7 @@ select { appearance: none; padding-right: 2rem;
 .with-button { display: flex; gap: .5rem; }
 .with-button input { flex: 1; min-width: 0; }
 .form-error { color: var(--down); font-size: .875rem; margin: .75rem 0 0; }
-.inline-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .25rem 1rem; align-items: end; margin: 1rem 0; }
+.inline-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .25rem 1rem; align-items: end; margin: 1rem 0; }
 .inline-form label { margin: .5rem 0 .35rem; }
 .inline-form .wide { grid-column: 1 / -1; }
 .inline-form .btn { margin-top: .75rem; }
@@ -167,6 +167,7 @@ select { appearance: none; padding-right: 2rem;
 .prose { max-width: 44rem; color: var(--muted); }
 .site-foot { max-width: 1180px; margin: 3rem auto 0; padding: 1.5rem clamp(16px, 4vw, 48px) 3rem; border-top: 1px solid var(--line);
   display: flex; flex-wrap: wrap; gap: .5rem 2rem; justify-content: space-between; color: var(--muted); font-size: .875rem; }
+.site-foot a { display: inline-flex; align-items: center; min-height: 44px; }
 @media (min-width: 760px) {
   .rows > div { grid-template-columns: 14rem 1fr; }
 }
