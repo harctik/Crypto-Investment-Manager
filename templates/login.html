@@ -1,138 +1,62 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>QuantRisk · Sign in</title>
-<meta name="theme-color" content="#000000">
-<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/mark.svg') }}">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/motion.css') }}">
-</head>
-<body class="login-body">
+{% extends "base.html" %}
+{% block title %}Sign in - QuantRisk{% endblock %}
+{% block body_class %}signin{% endblock %}
+{% block body %}
+<header class="site-head">
+  <a class="brand" href="/">
+    <img src="{{ url_for('static', filename='img/mark.svg') }}" alt="" width="28" height="28">
+    <span>QuantRisk</span>
+  </a>
+</header>
 
-<div class="ticker-strip" aria-label="Live prices from CoinGecko">
-  <div class="ticker-inner">
-    <span class="tick-item"><span class="tick-sym">BTC</span><span id="t-btc">—</span></span>
-    <span class="tick-item"><span class="tick-sym">ETH</span><span id="t-eth">—</span></span>
-    <span class="tick-item"><span class="tick-sym">SOL</span><span id="t-sol">—</span></span>
-    <span class="tick-item"><span class="tick-sym">BNB</span><span id="t-bnb">—</span></span>
-    <span class="tick-item"><span class="tick-sym">ADA</span><span id="t-ada">—</span></span>
-    <span class="tick-item"><span class="tick-sym">XRP</span><span id="t-xrp">—</span></span>
-  </div>
-</div>
-
-<main class="login-layout">
-
-  <div class="login-left">
-    <div>
-      <a class="brand-logo" href="/">
-        <img class="mark" src="{{ url_for('static', filename='img/mark.svg') }}" alt="">
-        <span class="logo-text">QuantRisk</span>
-      </a>
-      <h1 class="brand-headline">Measure the risk before you size the position.</h1>
-      <p class="brand-sub">Track a crypto portfolio, check its risk, compare allocations and backtest simple strategies.</p>
-    </div>
-    <ul class="brand-list">
-      <li>Risk metrics <b>Sharpe · drawdown · VaR 95%</b></li>
-      <li>Stress scenarios <b>6</b></li>
-      <li>Backtest strategies <b>MA · RSI · Bollinger · ensemble</b></li>
-      <li>Market data <b>CoinGecko</b></li>
-    </ul>
-  </div>
-
-  <div class="login-right">
-    <div class="login-card" id="loginCard">
-
-      <div id="formLogin">
-        <div class="form-header">
-          <h2>Sign in</h2>
-          <p>Open your dashboard.</p>
-        </div>
-
-        <div class="input-group">
-          <label for="username">Username</label>
-          <div class="input-wrap">
-            <input type="text" id="username" autocomplete="username" autocapitalize="none" spellcheck="false">
-          </div>
-        </div>
-
-        <div class="input-group">
-          <label for="password">Password</label>
-          <div class="input-wrap">
-            <input type="password" id="password" class="has-toggle" autocomplete="current-password">
-            <button class="eye-btn" id="eyeBtn" type="button" aria-label="Show password" aria-pressed="false">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" id="eyeIcon" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            </button>
-          </div>
-        </div>
-
-        <div class="error-box" id="errorBox" role="alert"></div>
-
-        <button class="submit-btn" id="loginBtn" type="button">
-          <span class="btn-spinner" id="btnSpinner"></span>
-          <span class="btn-label">Sign in</span>
-        </button>
-
-        <div class="form-divider"><span>or</span></div>
-
-        <button class="secondary-btn" id="showRegBtn" type="button">Create an account</button>
+<main class="signin-grid">
+  <div class="signin-forms">
+    <form id="login-form" class="panel-swap" novalidate>
+      <h1>Sign in</h1>
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" required maxlength="64" autocapitalize="none" spellcheck="false">
+      <label for="password">Password</label>
+      <div class="with-button">
+        <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
+        <button type="button" class="btn btn-quiet" data-reveal="password" aria-pressed="false">Show</button>
       </div>
+      <p class="form-error" role="alert" hidden></p>
+      <button class="btn btn-primary" type="submit">Sign in</button>
+      <button type="button" class="link" data-show="register-form">Create an account</button>
+    </form>
 
-      <div id="formRegister" style="display:none;">
-        <div class="form-header">
-          <h2>Create an account</h2>
-          <p>Choose a username and password.</p>
-        </div>
+    <form id="register-form" class="panel-swap" novalidate hidden>
+      <h1>Create an account</h1>
+      <label for="new-username">Username</label>
+      <input id="new-username" name="username" autocomplete="username" required minlength="3" maxlength="32" autocapitalize="none" spellcheck="false" aria-describedby="name-hint">
+      <p class="fine" id="name-hint">3 to 32 letters, numbers, dots, dashes or underscores.</p>
+      <label for="new-password">Password</label>
+      <input id="new-password" name="password" type="password" autocomplete="new-password" required minlength="{{ min_password }}" maxlength="128" aria-describedby="password-hint">
+      <p class="fine" id="password-hint">At least {{ min_password }} characters.</p>
+      <label for="new-password2">Repeat password</label>
+      <input id="new-password2" name="password2" type="password" autocomplete="new-password" required maxlength="128">
+      {% if temporary %}
+      <p class="fine warn">This server does not keep accounts permanently. An account created here can disappear after a restart.</p>
+      {% endif %}
+      <p class="form-error" role="alert" hidden></p>
+      <button class="btn btn-primary" type="submit">Create account</button>
+      <button type="button" class="link" data-show="login-form">I already have an account</button>
+    </form>
 
-        <div class="input-group">
-          <label for="regUser">Username</label>
-          <div class="input-wrap">
-            <input type="text" id="regUser" autocomplete="username" autocapitalize="none" spellcheck="false">
-          </div>
-        </div>
-
-        <div class="input-group">
-          <label for="regPass">Password (at least 4 characters)</label>
-          <div class="input-wrap">
-            <input type="password" id="regPass" autocomplete="new-password" oninput="checkStrength(this.value)">
-          </div>
-          <div class="strength-wrap">
-            <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
-            <span class="strength-text" id="strengthText">Password strength</span>
-          </div>
-        </div>
-
-        <div class="input-group">
-          <label for="regPass2">Confirm password</label>
-          <div class="input-wrap">
-            <input type="password" id="regPass2" autocomplete="new-password">
-          </div>
-        </div>
-
-        <div class="error-box" id="regErrorBox" role="alert"></div>
-
-        <button class="submit-btn" id="registerBtn" type="button">Create account</button>
-
-        <button class="back-btn" id="backBtn" type="button">Back to sign in</button>
-      </div>
-
-    </div>
+    <form method="post" action="{{ url_for('start_demo') }}" class="demo-entry">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <p>Only looking? The demo needs no account.</p>
+      <button class="btn" type="submit">Open the demo</button>
+    </form>
   </div>
+
+  <aside class="signin-figure">
+    {% include "_waterline.html" %}
+  </aside>
 </main>
-
-<div class="success-overlay" id="successOverlay">
-  <div class="success-content" role="status">
-    <img class="mark" src="{{ url_for('static', filename='img/mark.svg') }}" alt="">
-    <h3>Signed in. Opening your dashboard.</h3>
-    <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
-  </div>
-</div>
-
-<script src="{{ url_for('static', filename='js/login.js') }}"></script>
-<script src="{{ url_for('static', filename='js/motion.js') }}"></script>
-</body>
-</html>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/core.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/public.js') }}"></script>
+{% endblock %}
