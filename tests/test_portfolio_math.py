@@ -12,9 +12,9 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-import milestone2_mix_calculator as m2
-import milestone3_risk_predictor as m3
-import milestone5_backtest as m5
+import mix_optimiser as m2  # noqa: E402
+import risk_measures as m3  # noqa: E402
+import backtests as m5  # noqa: E402
 
 
 # =====================================================================

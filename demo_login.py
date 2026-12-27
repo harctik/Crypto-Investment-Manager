@@ -9,6 +9,7 @@ import os
 import secrets
 
 import database
+import seed
 
 DEMO_USERNAME = "admin"
 DEMO_PASSWORD = "admin"
@@ -34,7 +35,7 @@ def demo_user(username, password, client_host, headers):
         return None
     # False (nothing changes) when a user with this name already exists.
     if database.create_user(DEMO_USERNAME, secrets.token_urlsafe(32), role="Admin"):
-        database._seed_demo_portfolio(database.user_id_for(DEMO_USERNAME))
+        seed.example_portfolio(database.user_id_for(DEMO_USERNAME))
     with database.conn() as c:
         row = c.execute(
             "SELECT * FROM users WHERE username=? AND role='Admin'", (DEMO_USERNAME,)

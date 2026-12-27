@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-import milestone5_backtest as m
+import backtests as m
 
 PRICES = [100 + 20 * math.sin(i / 6) + i * 0.1 for i in range(120)]
 

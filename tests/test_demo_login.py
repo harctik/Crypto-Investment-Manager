@@ -1,19 +1,18 @@
 """The test-only admin/admin sign-in must stay shut unless asked for, on this computer."""
 import pytest
 
-import app as web
 import demo_login
+from conftest import browser
 
 
 @pytest.fixture(autouse=True)
 def clean(monkeypatch):
     for name in ("DEMO_LOGIN", "FLASK_ENV", *demo_login._HOSTING_MARKERS):
         monkeypatch.delenv(name, raising=False)
-    web._login_attempts.clear()
 
 
 def sign_in(host="127.0.0.1", headers=None):
-    return web.app.test_client().post(
+    return browser().post(
         "/login", json={"username": "admin", "password": "admin"},
         headers=headers or {}, environ_base={"REMOTE_ADDR": host},
     )

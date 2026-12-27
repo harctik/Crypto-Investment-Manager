@@ -1,0 +1,13 @@
+{# The example portfolio's distance below its high, drawn by static/js/public.js. #}
+{% if example %}
+<figure class="waterline">
+  <figcaption>
+    An example portfolio of {{ example.coins | join(", ") }} was
+    <strong>{{ example.deepest_pct }}%</strong> below its high at the worst point, on
+    <time datetime="{{ example.deepest_date }}">{{ example.deepest_label }}</time>.
+  </figcaption>
+  <div class="chart chart-tall" id="waterline-chart"></div>
+  <p class="fine">Daily closes from CoinGecko, {{ example.from_label }} to {{ example.to_label }}. The quantities are made up.</p>
+</figure>
+<script type="application/json" id="waterline-data">{{ example | tojson }}</script>
+{% endif %}

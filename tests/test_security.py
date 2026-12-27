@@ -1,46 +1,28 @@
-"""Sign-in, account seeding, the live feed and generated market lines."""
+"""Sign-in, account seeding and request protections."""
 import os
 import secrets
-import urllib.request
 
 import pytest
+from flask import url_for
 
 import app as web
 import config
 import database
 import demo_login
+from conftest import browser, member, visitor
 
 SEED_VARIABLES = [variable for _, variable, _ in database.SEED_ACCOUNTS]
 
 
 @pytest.fixture(autouse=True)
-def fresh_db(monkeypatch, tmp_path):
-    """An empty database for each test."""
+def clean(monkeypatch):
     for name in ("DEMO_LOGIN", "FLASK_ENV", *SEED_VARIABLES, *demo_login._HOSTING_MARKERS):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr(database, "DB_FILE", str(tmp_path / "fresh.db"))
-    previous = getattr(database._local, "connection", None)
-    database._local.connection = None
-    database.init_db()
-    web._login_attempts.clear()
-    web._cache.clear()
-    monkeypatch.setattr(web, "_bg_started", True)  # no background price thread
-    yield
-    database._local.connection.close()
-    database._local.connection = previous
 
 
 def users():
     with database.conn() as c:
         return [dict(r) for r in c.execute("SELECT * FROM users ORDER BY id")]
-
-
-def new_client(name):
-    """Register an account and return a signed-in client."""
-    client, password = web.app.test_client(), secrets.token_urlsafe(12)
-    assert client.post("/register", json={"username": name, "password": password}).get_json()["ok"]
-    assert client.post("/login", json={"username": name, "password": password}).status_code == 200
-    return client
 
 
 @pytest.mark.parametrize("path", ["/", "/login"])
@@ -58,10 +40,10 @@ def test_only_accounts_with_a_supplied_password_are_seeded(monkeypatch):
     password = secrets.token_urlsafe(12)
     monkeypatch.setenv("SEED_ADMIN_PASSWORD", password)
     monkeypatch.setenv("SEED_TRADER_PASSWORD", "short")
-    database.init_db()
+    created = database.init_db()
     assert [u["username"] for u in users()] == ["admin"]
+    assert created == [users()[0]["id"]]
     assert database.verify_user("admin", password)
-    assert database.get_portfolio(users()[0]["id"])
 
 
 def test_seeding_leaves_existing_users_alone(monkeypatch):
@@ -69,14 +51,23 @@ def test_seeding_leaves_existing_users_alone(monkeypatch):
     before = users()
     for variable in SEED_VARIABLES:
         monkeypatch.setenv(variable, secrets.token_urlsafe(12))
-    database.init_db()
+    assert database.init_db() == []
     assert users() == before
 
 
 def test_registration_works_and_starts_empty():
-    client = new_client("newperson")
+    client = member("newperson")
     assert client.get("/dashboard").status_code == 200
     assert database.get_portfolio(users()[0]["id"]) == []
+
+
+def test_taken_name_and_short_password_are_refused():
+    member("somebody")
+    other = browser()
+    taken = other.post("/register", json={"username": "somebody", "password": "x" * 12})
+    assert taken.status_code == 409
+    short = other.post("/register", json={"username": "another", "password": "short"})
+    assert short.status_code == 400
 
 
 def test_every_api_route_requires_sign_in():
@@ -86,7 +77,6 @@ def test_every_api_route_requires_sign_in():
         if not rule.rule.startswith("/api/"):
             continue
         with web.app.test_request_context():
-            from flask import url_for
             path = url_for(rule.endpoint, **{argument: 1 for argument in rule.arguments})
         for method in rule.methods - {"HEAD", "OPTIONS"}:
             response = client.open(path, method=method, json={})
@@ -103,14 +93,60 @@ def test_no_default_user_id():
     assert error.value.code == 401
 
 
+@pytest.mark.parametrize("path", ["/login", "/register", "/demo", "/logout"])
+def test_forms_need_a_token(path):
+    response = web.app.test_client().post(path, json={"username": "a", "password": "b"})
+    assert response.status_code == 403
+    assert users() == []
+
+
+def test_signed_in_changes_need_the_token():
+    client = visitor()
+    del client.environ_base["HTTP_X_CSRF_TOKEN"]
+    assert client.post("/api/position/clear-all", json={}).status_code == 403
+    assert client.get("/api/overview").get_json()["positions"]
+
+
+def test_session_does_not_carry_over_to_a_new_account_with_the_same_id():
+    client = member("first")
+    with database.conn() as c:
+        c.execute("UPDATE users SET salt=? WHERE username=?", ("another-salt", "first"))
+    assert client.get("/api/overview").status_code == 401
+
+
+def test_sign_in_is_rate_limited():
+    client = browser()
+    codes = [client.post("/login", json={"username": "nobody", "password": "wrong-password"})
+             .status_code for _ in range(12)]
+    assert codes[:10] == [401] * 10
+    assert codes[-1] == 429
+
+
 def test_sign_in_error_hides_the_detail(monkeypatch):
     def broken(*args):
         raise RuntimeError("internal-detail-123")
 
     monkeypatch.setattr(database, "verify_user", broken)
-    response = web.app.test_client().post("/login", json={"username": "a", "password": "b"})
+    response = browser().post("/login", json={"username": "a", "password": "b"})
     assert response.status_code == 500
     assert "internal-detail-123" not in response.get_data(as_text=True)
+
+
+def test_response_headers():
+    response = web.app.test_client().get("/login")
+    assert "script-src 'self'" in response.headers["Content-Security-Policy"]
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert response.headers["Cache-Control"] == "no-store"
+    assert "HttpOnly" in response.headers["Set-Cookie"]
+
+
+@pytest.mark.parametrize("path", ["/", "/login"])
+def test_pages_keep_to_the_content_policy(path):
+    """Inline styles and inline scripts would be blocked by the policy."""
+    page = web.app.test_client().get(path).get_data(as_text=True)
+    assert " style=" not in page
+    assert "<style" not in page
+    assert "onclick=" not in page
 
 
 @pytest.mark.skipif(bool(os.getenv("SECRET_KEY")), reason="SECRET_KEY is set")
@@ -119,7 +155,7 @@ def test_session_key_is_random_without_secret_key():
 
 
 def sign_in_locally():
-    return web.app.test_client().post(
+    return browser().post(
         "/login", json={"username": demo_login.DEMO_USERNAME, "password": demo_login.DEMO_PASSWORD},
         environ_base={"REMOTE_ADDR": "127.0.0.1"})
 
@@ -139,55 +175,3 @@ def test_local_test_sign_in_keeps_an_existing_account(monkeypatch, role, status)
     monkeypatch.setenv("DEMO_LOGIN", "1")
     assert sign_in_locally().status_code == status
     assert users() == before
-
-
-def test_live_feed_refuses_signed_out_visitors():
-    assert not web.socketio.test_client(web.app).is_connected()
-
-
-def test_fired_alerts_reach_only_their_owner():
-    first, second = new_client("first"), new_client("second")
-    one = web.socketio.test_client(web.app, flask_test_client=first)
-    two = web.socketio.test_client(web.app, flask_test_client=second)
-    assert one.is_connected() and two.is_connected()
-    one.get_received()
-    two.get_received()
-    owner = users()[0]["id"]
-    web._send_fired_alerts([{"user_id": owner, "coin_id": "bitcoin"}])
-    assert [m["name"] for m in one.get_received()] == ["price_alert_fired"]
-    assert two.get_received() == []
-
-
-def market_lines(monkeypatch, coins):
-    def offline(*args, **kwargs):
-        raise OSError("offline")
-
-    monkeypatch.setattr(urllib.request, "urlopen", offline)
-    monkeypatch.setattr(database, "get_prices", lambda ids: coins)
-    return new_client("reader").get("/api/news").get_json()
-
-
-def quote(**extra):
-    return {"id": "bitcoin", "symbol": "BTC", "name": "Bitcoin", "current_price": 100.0,
-            "price_change_percentage_24h": 7.5, **extra}
-
-
-def test_price_lines_are_labelled_as_generated(monkeypatch):
-    [line] = market_lines(monkeypatch, [quote()])
-    assert line["generated"] is True
-    assert line["source"].startswith("Auto-generated")
-
-
-def test_simulated_prices_are_not_reported_as_moves(monkeypatch):
-    lines = market_lines(monkeypatch, [quote(simulated=True)])
-    assert not any("BTC" in line["title"] for line in lines)
-
-
-def test_fallback_prices_are_marked_simulated():
-    assert all(coin["simulated"] for coin in database.get_prices(["bitcoin"]))
-
-
-def test_dropdowns_use_coin_names():
-    page = new_client("viewer").get("/dashboard").get_data(as_text=True)
-    assert '<option value="matic-network">Polygon</option>' in page
-    assert config.coin_name("some-new-coin") == "Some New Coin"

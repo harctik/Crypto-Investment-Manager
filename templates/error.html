@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} - QuantRisk{% endblock %}
+{% block body %}
+<main class="plain">
+  <a class="brand" href="/">
+    <img src="{{ url_for('static', filename='img/mark.svg') }}" alt="" width="28" height="28">
+    <span>QuantRisk</span>
+  </a>
+  <p class="eyebrow mono">{{ code }}</p>
+  <h1>{{ title }}</h1>
+  <p class="lede">{{ message }}</p>
+  <p><a class="btn btn-primary" href="/">Go to the start page</a></p>
+</main>
+{% endblock %}
